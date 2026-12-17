@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>小熊与小万的奇幻农场</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{margin:0;width:100%;height:100%;background:#17110b;overflow:hidden;font-family:"PingFang SC","Microsoft YaHei",sans-serif;display:flex;justify-content:center;align-items:center}
+#rotateTip{display:none;position:fixed;inset:0;z-index:999;background:rgba(18,10,4,.97);color:#ffe89e;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
+@media (orientation:portrait) and (max-width:900px){#rotateTip{display:flex}}
+#gameWrap{position:relative;width:min(100vw,177.78vh);height:min(56.25vw,100vh);background:#c9d174;overflow:hidden;box-shadow:0 0 30px rgba(0,0,0,.8)}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#titleScreen{position:absolute;inset:0;z-index:60;background:linear-gradient(180deg,#7ec85f 0%,#c9d174 52%,#8c5a34 100%);display:flex;justify-content:center;align-items:center;padding:10px}
+.title-box{background:rgba(66,36,14,.95);border:4px solid #2b1607;border-radius:18px;padding:14px 22px;text-align:center;color:#fff;max-width:94%;box-shadow:0 8px 0 #2b1607,inset 0 3px 0 #b37844}
+.title-box h1{margin:0 0 4px;font-size:clamp(17px,3.2vw,30px);color:#ffe46b;text-shadow:0 3px 0 #3d1f0a}
+.title-box p{margin:0 0 8px;font-size:clamp(10px,1.5vw,14px);color:#f7e2c0}
+.roles-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:clamp(10px,1.4vw,13px);color:#fff5d6}
+.role-badge{background:rgba(255,255,255,.12);border:1px solid #d4a359;border-radius:8px;padding:3px 8px}
+.btn-grid{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+.m-btn{background:#f29f3d;color:#351a06;border:3px solid #351a06;border-radius:10px;padding:7px 14px;font-size:clamp(11px,1.6vw,15px);font-weight:bold;cursor:pointer;box-shadow:0 4px 0 #351a06}
+.m-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #351a06}
+.m-btn.green{background:#6fc25b}.m-btn.blue{background:#59a9e8}.m-btn.purple{background:#b57ce0}
+.online-panel{display:none;margin-top:6px;padding:8px;background:rgba(30,16,6,.88);border:2px solid #d4a359;border-radius:10px}
+.online-panel input{width:100px;padding:5px;font-size:15px;text-align:center;border-radius:6px;border:2px solid #351a06;font-weight:bold;text-transform:uppercase}
+.online-row{display:flex;gap:8px;justify-content:center;align-items:center;margin:5px 0}
+.small-tip{font-size:10px;color:#d9c29c;margin-top:4px;line-height:1.4}
+#hud{position:absolute;top:6px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:10}
+.hud-box{background:rgba(72,40,18,.92);border:2px solid #331a08;border-radius:10px;color:#fff;padding:4px 9px;font-size:clamp(9px,1.4vw,12px);font-weight:bold;display:flex;gap:8px;align-items:center;box-shadow:inset 0 2px 0 #a86c3a}
+#taskPanel{position:absolute;top:40px;left:8px;z-index:10;background:rgba(42,24,10,.84);border:2px solid #d4a359;border-radius:10px;padding:5px 9px;color:#fff2cc;font-size:clamp(9px,1.3vw,11px);line-height:1.45;pointer-events:none}
+#taskPanel b{color:#ffe066}
+#netBadge{background:rgba(46,125,50,.94);border:2px solid #1b3d1d;border-radius:9px;padding:4px 9px;color:#fff;font-size:clamp(9px,1.3vw,11px);font-weight:bold}
+#topBtns{display:flex;gap:5px;pointer-events:auto}
+.mini-btn{background:#7b4b2a;color:#fff;border:2px solid #331a08;border-radius:7px;padding:4px 8px;font-size:10px;font-weight:bold;box-shadow:0 2px 0 #331a08}
+#toast{position:absolute;top:78px;left:50%;transform:translateX(-50%);background:rgba(42,20,6,.95);color:#ffe89e;border:2px solid #e0a84b;padding:4px 12px;border-radius:14px;font-size:clamp(10px,1.5vw,13px);opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;z-index:25}
+#touchUI{position:absolute;inset:0;z-index:20;pointer-events:none;display:none}
+.joy-zone{position:absolute;bottom:10px;width:108px;height:108px;border-radius:50%;background:rgba(70,42,20,.35);border:2px solid rgba(255,255,255,.4);pointer-events:auto}
+#joyP1{left:12px}#joyP2{right:12px}
+.joy-knob{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;background:rgba(255,205,110,.9);border:3px solid #4a260a;box-shadow:0 3px 0 #4a260a}
+.joy-tag{position:absolute;top:-16px;width:100%;text-align:center;font-size:10px;font-weight:bold;color:#2e1809;background:rgba(255,255,255,.78);border-radius:6px}
+.action-cluster{position:absolute;bottom:12px;display:flex;gap:7px;align-items:flex-end;pointer-events:auto}
+#actP1{left:126px}#actP2{right:126px}
+.circle-btn{width:52px;height:52px;border-radius:50%;border:3px solid #331a08;color:#fff;font-size:10px;font-weight:bold;display:flex;justify-content:center;align-items:center;text-align:center;line-height:1.15;box-shadow:0 4px 0 #331a08}
+.btn-interact{background:#e58b2e}.btn-attack{background:#d94848}
+@media (max-height:390px){.joy-zone{width:92px;height:92px}.circle-btn{width:44px;height:44px;font-size:9px}#actP1{left:106px}#actP2{right:106px}}
+</style>
+</head>
+<body>
+<div id="rotateTip"><h2>📱 请把手机横过来玩</h2><p>横屏才能显示完整双人摇杆和农场</p></div>
+<div id="gameWrap">
+<canvas id="gameCanvas" width="960" height="540"></canvas>
+<div id="hud">
+  <div class="hud-box"><span>🍊果子:<b id="fruitCount">0</b></span><span>💧水:<b id="waterCount">5</b>/5</span><span>👾驱怪:<b id="monsterKills">0</b></span></div>
+  <div style="display:flex;gap:6px;align-items:center;">
+    <div id="netBadge">本地模式</div>
+    <div id="topBtns"><button class="mini-btn" id="btnFull">全屏横屏</button><button class="mini-btn" id="btnBackTitle">标题</button></div>
+  </div>
+</div>
+<div id="taskPanel">
+  <div><b>📜 农场任务</b></div>
+  <div id="task1">1. 拔除杂草：0/3</div>
+  <div id="task2">2. 给作物浇水：0/3</div>
+  <div id="task3">3. 收获作物：0/2</div>
+  <div id="task4">4. 驱逐捣蛋怪兽：0/3</div>
+</div>
+<div id="toast">欢迎来到小熊与小万的农场！</div>
+<div id="touchUI">
+  <div class="joy-zone" id="joyP1"><div class="joy-tag">P1 小熊</div><div class="joy-knob" id="knobP1"></div></div>
+  <div class="action-cluster" id="actP1"><div class="circle-btn btn-interact" id="interactP1">互动<br>干活</div><div class="circle-btn btn-attack" id="attackP1">挥掌<br>驱怪</div></div>
+  <div class="joy-zone" id="joyP2"><div class="joy-tag">P2 小万</div><div class="joy-knob" id="knobP2"></div></div>
+  <div class="action-cluster" id="actP2"><div class="circle-btn btn-interact" id="interactP2">互动<br>干活</div><div class="circle-btn btn-attack" id="attackP2">弹射<br>驱怪</div></div>
+</div>
+<div id="titleScreen">
+  <div class="title-box">
+    <h1>🐻 小熊与小万的奇幻农场 🍐</h1>
+    <p>横屏 · 双人联机 / 同屏双人 · 种田 + 驱赶捣蛋怪兽</p>
+    <div class="roles-row">
+      <div class="role-badge">🐻 小熊(男生)：挥掌赶怪</div>
+      <div class="role-badge">🍐 小万：走路梨子，弹射赶怪</div>
+      <div class="role-badge">👾 捣蛋怪兽：偷菜搞破坏</div>
+    </div>
+    <div class="btn-grid">
+      <button class="m-btn" id="btnLocal2P">同屏双人开始</button>
+      <button class="m-btn blue" id="btnOnlineToggle">手机联机双人</button>
+      <button class="m-btn green" id="btnSingle">单人模式</button>
+    </div>
+    <div class="online-panel" id="onlinePanel">
+      <div class="online-row"><button class="m-btn green" id="btnCreateRoom">创建房间</button><span id="roomCodeText" style="font-weight:bold;color:#ffe066;">未创建</span></div>
+      <div class="online-row"><input id="joinCodeInput" maxlength="4" placeholder="房间号"><button class="m-btn purple" id="btnJoinRoom">加入房间</button></div>
+      <div class="small-tip">两台手机都打开本网页，一人创建房间，另一人输入4位房间号即可联机</div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d'),W=960,H=540;
+let gameState='title',playMode='local2p',tick=0;
+const bear={name:'小熊',x:200,y:260,dir:'down',anim:0,moving:false,blush:0,actionAnim:0,attackAnim:0,speed:2.9,invul:0};
+const pear={name:'小万',x:255,y:285,dir:'down',anim:0,moving:false,hop:0,loveTimer:0,actionAnim:0,attackAnim:0,speed:2.7,invul:0};
+let fruitCount=0,waterCount=5,monsterKills=0;
+const tasks={weed:{cur:0,max:3,done:false},water:{cur:0,max:3,done:false},harvest:{cur:0,max:2,done:false},monster:{cur:0,max:3,done:false}};
+const weeds=[{x:150,y:190,alive:true},{x:215,y:205,alive:true},{x:290,y:180,alive:true},{x:355,y:220,alive:true},{x:190,y:300,alive:true},{x:270,y:295,alive:true},{x:335,y:305,alive:true},{x:420,y:260,alive:true},{x:125,y:305,alive:true},{x:455,y:190,alive:true}];
+const farmPlots=[];for(let r=0;r<2;r++)for(let c=0;c<3;c++)farmPlots.push({x:650+c*58,y:320+r*58,w:46,h:46,state:'sprout',watered:false,growth:0});
+const trees=[{x:520,y:92,fruits:[1,1,1],shake:0},{x:800,y:105,fruits:[1,1,1],shake:0}];
+const waterTrough={x:95,y:100,w:150,h:36},campfire={x:110,y:445};
+const monsters=[],particles=[];let monsterSpawnTimer=130;
+const joyP1={x:0,y:0,active:false,id:null},joyP2={x:0,y:0,active:false,id:null};
+const keys={w:0,a:0,s:0,d:0,up:0,down:0,left:0,right:0};
+window.addEventListener('keydown',e=>{if(gameState!=='playing')return;const k=e.key.toLowerCase();if(k==='w')keys.w=1;if(k==='s')keys.s=1;if(k==='a')keys.a=1;if(k==='d')keys.d=1;if(e.key==='ArrowUp'){e.preventDefault();keys.up=1}if(e.key==='ArrowDown'){e.preventDefault();keys.down=1}if(e.key==='ArrowLeft'){e.preventDefault();keys.left=1}if(e.key==='ArrowRight'){e.preventDefault();keys.right=1}if(k===' '||k==='f'){e.preventDefault();doInteract(1)}if(k==='e'){e.preventDefault();doAttack(1)}if(e.key==='Enter'||k==='j'){e.preventDefault();doInteract(2)}if(k==='k'){e.preventDefault();doAttack(2)}});
+window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w')keys.w=0;if(k==='s')keys.s=0;if(k==='a')keys.a=0;if(k==='d')keys.d=0;if(e.key==='ArrowUp')keys.up=0;if(e.key==='ArrowDown')keys.down=0;if(e.key==='ArrowLeft')keys.left=0;if(e.key==='ArrowRight')keys.right=0});
+function setupJoystick(zoneId,knobId,joyObj){const zone=document.getElementById(zoneId),knob=document.getElementById(knobId);let rect=null;const upd=(cx0,cy0)=>{if(!rect)rect=zone.getBoundingClientRect();const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;let dx=cx0-cx,dy=cy0-cy;const maxR=rect.width*.38,len=Math.hypot(dx,dy);if(len>maxR){dx=dx/len*maxR;dy=dy/len*maxR}knob.style.transform=`translate(${dx}px,${dy}px)`;const nx=dx/maxR,ny=dy/maxR;joyObj.x=Math.abs(nx)>.18?nx:0;joyObj.y=Math.abs(ny)>.18?ny:0};const reset=()=>{knob.style.transform='translate(0,0)';joyObj.x=0;joyObj.y=0;joyObj.active=false};zone.addEventListener('touchstart',e=>{e.preventDefault();rect=zone.getBoundingClientRect();const t=e.changedTouches[0];joyObj.active=true;joyObj.id=t.identifier;upd(t.clientX,t.clientY)},{passive:false});zone.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===joyObj.id)upd(t.clientX,t.clientY)},{passive:false});const end=e=>{for(const t of e.changedTouches)if(t.identifier===joyObj.id){reset();joyObj.id=null}};zone.addEventListener('touchend',end,{passive:false});zone.addEventListener('touchcancel',end,{passive:false})}
+setupJoystick('joyP1','knobP1',joyP1);setupJoystick('joyP2','knobP2',joyP2);
+function bindBtn(id,fn){const el=document.getElementById(id);let last=0;el.addEventListener('touchstart',e=>{e.preventDefault();last=Date.now();fn()},{passive:false});el.addEventListener('click',e=>{if(Date.now()-last<400)return;e.preventDefault();fn()})}
+bindBtn('interactP1',()=>doInteract(1));bindBtn('attackP1',()=>doAttack(1));bindBtn('interactP2',()=>doInteract(2));bindBtn('attackP2',()=>doAttack(2));
+document.getElementById('btnFull').onclick=async()=>{try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
+document.getElementById('btnOnlineToggle').onclick=()=>{const p=document.getElementById('onlinePanel');p.style.display=p.style.display==='block'?'none':'block'};
+document.getElementById('btnLocal2P').onclick=()=>startGame('local2p');
+document.getElementById('btnSingle').onclick=()=>startGame('single');
+document.getElementById('btnBackTitle').onclick=()=>{gameState='title';document.getElementById('titleScreen').style.display='flex';document.getElementById('touchUI').style.display='none'};
+let peer=null,conn=null;
+document.getElementById('btnCreateRoom').onclick=()=>{if(typeof Peer==='undefined'){showToast('联机库加载失败，请联网或用同屏双人');return}const code=String(Math.floor(1000+Math.random()*9000));document.getElementById('roomCodeText').textContent='房间号:'+code+'(等待好友...)';if(peer)peer.destroy();peer=new Peer('bearpear-farm-'+code);peer.on('open',()=>document.getElementById('roomCodeText').textContent='房间号:'+code+'(等待好友...)');peer.on('connection',c=>{conn=c;conn.on('open',()=>{document.getElementById('roomCodeText').textContent='已连接:'+code;startGame('online_host')});conn.on('data',onNetData)});peer.on('error',err=>{document.getElementById('roomCodeText').textContent='失败:'+err.type;showToast('创建失败，请检查网络')})};
+document.getElementById('btnJoinRoom').onclick=()=>{if(typeof Peer==='undefined'){showToast('联机库加载失败，请联网');return}const code=document.getElementById('joinCodeInput').value.trim();if(!/^\d{4}$/.test(code)){showToast('请输入4位房间号');return}if(peer)peer.destroy();peer=new Peer();peer.on('open',()=>{conn=peer.connect('bearpear-farm-'+code,{reliable:true});conn.on('open',()=>startGame('online_guest'));conn.on('data',onNetData)});peer.on('error',err=>showToast('加入失败:'+err.type))};
+function sendNet(obj){if(conn&&conn.open){try{conn.send(obj)}catch(e){}}}
+function onNetData(data){if(!data)return;if(data.type==='guest_state'){pear.x=data.x;pear.y=data.y;pear.dir=data.dir;pear.moving=data.moving;pear.attackAnim=data.attackAnim||0}else if(data.type==='host_world'){if(playMode!=='online_guest')return;fruitCount=data.fruitCount;waterCount=data.waterCount;monsterKills=data.monsterKills;bear.x=data.bearX;bear.y=data.bearY;bear.dir=data.bearDir;bear.attackAnim=data.bearAttack||0;if(data.plots)data.plots.forEach((pd,i)=>{if(farmPlots[i])Object.assign(farmPlots[i],pd)});if(data.weeds)data.weeds.forEach((wa,i)=>{if(weeds[i])weeds[i].alive=wa});if(data.monsters){monsters.length=0;data.monsters.forEach(m=>monsters.push(m))}if(data.tasks)Object.keys(tasks).forEach(k=>Object.assign(tasks[k],data.tasks[k]));updateHUD()}else if(data.type==='guest_interact'){executeInteract(2)}else if(data.type==='guest_attack'){executeAttack(2)}}
+function startGame(mode){playMode=mode;gameState='playing';document.getElementById('titleScreen').style.display='none';document.getElementById('touchUI').style.display='block';document.getElementById('onlinePanel').style.display='none';const badge=document.getElementById('netBadge');badge.textContent=mode==='local2p'?'同屏双人':mode==='single'?'单人模式':mode==='online_host'?'联机:小熊':'联机:小万';document.getElementById('joyP1').style.display=mode==='online_guest'?'none':'block';document.getElementById('actP1').style.display=mode==='online_guest'?'none':'flex';document.getElementById('joyP2').style.display=(mode==='online_host'||mode==='single')?'none':'block';document.getElementById('actP2').style.display=(mode==='online_host'||mode==='single')?'none':'flex';resetGame()}
+function resetGame(){fruitCount=0;waterCount=5;monsterKills=0;Object.keys(tasks).forEach(k=>{tasks[k].cur=0;tasks[k].done=false});bear.x=200;bear.y=260;pear.x=255;pear.y=285;weeds.forEach(w=>w.alive=true);farmPlots.forEach(p=>{p.state='sprout';p.watered=false;p.growth=0});trees.forEach(t=>t.fruits=[1,1,1]);monsters.length=0;monsterSpawnTimer=120;updateHUD()}
+function updateHUD(){document.getElementById('fruitCount').textContent=fruitCount;document.getElementById('waterCount').textContent=waterCount;document.getElementById('monsterKills').textContent=monsterKills;document.getElementById('task1').textContent=`1. 拔除杂草：${tasks.weed.cur}/${tasks.weed.max} ${tasks.weed.done?'✅':''}`;document.getElementById('task2').textContent=`2. 给作物浇水：${tasks.water.cur}/${tasks.water.max} ${tasks.water.done?'✅':''}`;document.getElementById('task3').textContent=`3. 收获作物：${tasks.harvest.cur}/${tasks.harvest.max} ${tasks.harvest.done?'✅':''}`;document.getElementById('task4').textContent=`4. 驱逐捣蛋怪兽：${tasks.monster.cur}/${tasks.monster.max} ${tasks.monster.done?'✅':''}`}
+let toastTimer=null;function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.opacity='1';clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.opacity='0',1800)}
+function spawnParticle(x,y,color,text=null){particles.push({x,y,vx:(Math.random()-.5)*2.2,vy:-1.8-Math.random()*1.4,life:34,color,text})}
+function spawnMonster(){if(monsters.length>=4)return;const x=70+Math.random()*780,y=120+Math.random()*330;const types=['slime','imp','acorn'];monsters.push({x,y,type:types[Math.floor(Math.random()*3)],hp:2,maxHp:2,speed:.85+Math.random()*.35,dir:'down',anim:Math.random()*10,hitFlash:0,knockX:0,knockY:0})}
+function doInteract(pid){if(gameState!=='playing')return;if(playMode==='online_guest'){sendNet({type:'guest_interact'});return}executeInteract(pid)}
+function executeInteract(pid){const actor=pid===1?bear:pear;actor.actionAnim=12;for(const w of weeds){if(w.alive&&Math.hypot(actor.x-w.x,actor.y-w.y)<56){w.alive=false;tasks.weed.cur=Math.min(tasks.weed.max,tasks.weed.cur+1);if(tasks.weed.cur>=tasks.weed.max&&!tasks.weed.done){tasks.weed.done=true;fruitCount+=3;showToast('✅ 拔草任务完成！+3果子')}else showToast(`${actor.name}拔掉了杂草！`);spawnParticle(w.x,w.y-10,'#5f9e45','✨');updateHUD();return}}if(actor.x>waterTrough.x-45&&actor.x<waterTrough.x+waterTrough.w+45&&actor.y>waterTrough.y-35&&actor.y<waterTrough.y+waterTrough.h+65){waterCount=5;spawnParticle(waterTrough.x+75,waterTrough.y+10,'#4fc3f7','💧+5');showToast(`${actor.name}把水壶灌满啦！`);updateHUD();return}for(const tree of trees){if(Math.hypot(actor.x-tree.x,actor.y-tree.y)<92){const idx=tree.fruits.indexOf(1);if(idx!==-1){tree.fruits[idx]=0;tree.shake=12;fruitCount++;spawnParticle(tree.x,tree.y+20,'#ff9f43','+🍊');showToast(`${actor.name}摘到果子！`)}else showToast('果子摘光啦，等它重新长出来~');updateHUD();return}}for(const plot of farmPlots){const cx=plot.x+plot.w/2,cy=plot.y+plot.h/2;if(Math.hypot(actor.x-cx,actor.y-cy)<58){if(plot.state==='ready'){plot.state='sprout';plot.watered=false;plot.growth=0;fruitCount+=2;tasks.harvest.cur=Math.min(tasks.harvest.max,tasks.harvest.cur+1);if(tasks.harvest.cur>=tasks.harvest.max&&!tasks.harvest.done){tasks.harvest.done=true;fruitCount+=4;showToast('✅ 收获任务完成！+4果子')}else showToast(`${actor.name}收获了作物！+2果子`);spawnParticle(cx,cy-10,'#ffd166','+2🍐')}else if(!plot.watered){if(waterCount>0){waterCount--;plot.watered=true;plot.growth=55;plot.state='growing';tasks.water.cur=Math.min(tasks.water.max,tasks.water.cur+1);if(tasks.water.cur>=tasks.water.max&&!tasks.water.done){tasks.water.done=true;fruitCount+=3;showToast('✅ 浇水任务完成！+3果子')}else showToast(`${actor.name}给农田浇了水！`);spawnParticle(cx,cy-6,'#4fc3f7','💧')}else showToast('没水啦！去左上水槽打水')}else{plot.growth=Math.min(100,plot.growth+40);if(plot.growth>=100){plot.state='ready';spawnParticle(cx,cy-10,'#ffe066','✨成熟');showToast('作物成熟啦！再点互动收获')}else{spawnParticle(cx,cy-6,'#8ce06b','🌱');showToast('作物正在长大...')}}updateHUD();return}}if(Math.hypot(actor.x-campfire.x,actor.y-campfire.y)<80){bear.blush=100;pear.hop=22;pear.loveTimer=90;spawnParticle(campfire.x,campfire.y-20,'#ff6b35','🔥');showToast('围在篝火旁烤火，好温馨❤️');return}showToast('靠近杂草、果树、水槽、农田互动吧！')}
+function doAttack(pid){if(gameState!=='playing')return;if(playMode==='online_guest'){sendNet({type:'guest_attack'});return}executeAttack(pid)}
+function executeAttack(pid){const actor=pid===1?bear:pear;actor.attackAnim=14;if(pid===2)actor.hop=18;let hitAny=false;for(let i=monsters.length-1;i>=0;i--){const m=monsters[i];if(Math.hypot(actor.x-m.x,actor.y-m.y)<92){hitAny=true;m.hp--;m.hitFlash=12;const ang=Math.atan2(m.y-actor.y,m.x-actor.x);m.knockX=Math.cos(ang)*18;m.knockY=Math.sin(ang)*18;spawnParticle(m.x,m.y-16,'#ffdd57','💥');if(m.hp<=0){monsters.splice(i,1);monsterKills++;fruitCount+=1;tasks.monster.cur=Math.min(tasks.monster.max,tasks.monster.cur+1);if(tasks.monster.cur>=tasks.monster.max&&!tasks.monster.done){tasks.monster.done=true;fruitCount+=5;showToast('✅ 驱怪任务完成！+5果子')}else showToast(`${actor.name}赶跑了捣蛋怪兽！+1果子`);spawnParticle(m.x,m.y-24,'#ff8c42','+🍊');updateHUD()}else showToast('击中了怪兽！再打一下赶跑它！')}}if(!hitAny)spawnParticle(actor.x,actor.y-30,'#fff',pid===1?'👋':'⚡')}
+function canMove(x,y){if(x<36||x>W-36||y<62||y>H-36)return false;if(y>140&&y<174&&x>55&&x<465)return false;if(x>52&&x<80&&y>140&&y<365)return false;if(x>445&&x<476&&y>140&&y<365)return false;if(y>350&&y<380&&x>245&&x<476)return false;return true}
+function updatePlayer(p,vx,vy){p.moving=false;if(Math.abs(vx)>.1||Math.abs(vy)>.1){const len=Math.hypot(vx,vy);vx/=len;vy/=len;const nx=p.x+vx*p.speed,ny=p.y+vy*p.speed;if(canMove(nx,p.y))p.x=nx;if(canMove(p.x,ny))p.y=ny;p.dir=Math.abs(vx)>Math.abs(vy)?(vx>0?'right':'left'):(vy>0?'down':'up');p.anim+=.18;p.moving=true}if(p.actionAnim>0)p.actionAnim--;if(p.attackAnim>0)p.attackAnim--;if(p.invul>0)p.invul--}
+function update(){tick++;if(gameState==='playing'){if(playMode!=='online_guest'){updatePlayer(bear,joyP1.x+(keys.d-keys.a),joyP1.y+(keys.s-keys.w))}if(playMode==='local2p'||playMode==='online_guest'){updatePlayer(pear,joyP2.x+(keys.right-keys.left),joyP2.y+(keys.down-keys.up));if(playMode==='online_guest'&&tick%3===0)sendNet({type:'guest_state',x:pear.x,y:pear.y,dir:pear.dir,moving:pear.moving,attackAnim:pear.attackAnim})}else if(playMode==='single'){const d=Math.hypot(bear.x-pear.x,bear.y-pear.y);if(d>70)updatePlayer(pear,(bear.x-pear.x)/d,(bear.y-pear.y)/d);else updatePlayer(pear,0,0)}if(pear.loveTimer>0)pear.loveTimer--;if(bear.blush>0)bear.blush--;if(pear.hop>0)pear.hop--;trees.forEach(t=>{if(t.shake>0)t.shake--;if(tick%420===0){const idx=t.fruits.indexOf(0);if(idx!==-1)t.fruits[idx]=1}});if(playMode!=='online_guest'){monsterSpawnTimer--;if(monsterSpawnTimer<=0){spawnMonster();monsterSpawnTimer=220+Math.floor(Math.random()*160)}updateMonsters()}if(playMode==='online_host'&&tick%4===0)sendNet({type:'host_world',fruitCount,waterCount,monsterKills,bearX:bear.x,bearY:bear.y,bearDir:bear.dir,bearAttack:bear.attackAnim,plots:farmPlots.map(p=>({state:p.state,watered:p.watered,growth:p.growth})),weeds:weeds.map(w=>w.alive),monsters,tasks});for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.life--;if(p.life<=0)particles.splice(i,1)}}render();requestAnimationFrame(update)}
+function updateMonsters(){monsters.forEach(m=>{if(m.hitFlash>0)m.hitFlash--;if(Math.abs(m.knockX)>.5||Math.abs(m.knockY)>.5){m.x+=m.knockX;m.y+=m.knockY;m.knockX*=.82;m.knockY*=.82}else{let tx=680,ty=345;const dB=Math.hypot(bear.x-m.x,bear.y-m.y),dP=Math.hypot(pear.x-m.x,pear.y-m.y);if(dB<140){tx=bear.x;ty=bear.y}else if(dP<140){tx=pear.x;ty=pear.y}const dx=tx-m.x,dy=ty-m.y,dist=Math.hypot(dx,dy);if(dist>24){m.x+=(dx/dist)*m.speed;m.y+=(dy/dist)*m.speed;m.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');m.anim+=.14}if(dB<32&&bear.invul<=0){bear.invul=45;bear.blush=30;showToast('小熊被怪兽撞到了！快按挥掌驱赶！')}if(dP<32&&pear.invul<=0){pear.invul=45;pear.hop=16;showToast('小万被怪兽撞到了！快按弹射驱赶！')}}})}
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function roundRect(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h),r);ctx.fill()}
+function circle(cx,cy,r,fill,stroke,lw=3){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.lineWidth=lw;ctx.strokeStyle=stroke;ctx.stroke()}}
+function render(){rect(0,0,W,H,'#c9d174');for(let y=0;y<H;y+=48)for(let x=0;x<W;x+=48)if((x*3+y*7)%4===0){rect(x+10,y+16,8,4,'#b7c05f');rect(x+28,y+30,6,4,'#d6de84')}
+const pathTiles=[[3,8],[4,8],[3,9],[4,9],[5,9],[2,10],[3,10],[4,10],[5,10],[6,10],[1,11],[2,11],[3,11],[4,11],[5,11],[6,11],[7,11],[1,12],[2,12],[3,12],[4,12],[7,12],[8,12],[2,13],[3,13],[4,13],[8,13],[9,13],[10,13],[9,14],[10,14],[9,15],[10,15],[9,16],[10,16]];
+pathTiles.forEach(([tx,ty])=>{const px=tx*48+2,py=ty*48+2;rect(px,py,44,44,'#ecebd8');rect(px+3,py+3,38,38,'#f8f7eb');rect(px,py+41,44,3,'#c6c4ae')});
+rect(campfire.x-18,campfire.y+6,36,8,'#7a4928');rect(campfire.x-6,campfire.y+12,12,6,'#5e351b');const fl=Math.sin(tick*.3)*4;rect(campfire.x-9,campfire.y-8-fl,18,18,'#ff6b2b');rect(campfire.x-5,campfire.y-14-fl,10,16,'#ffcc33');
+rect(636,306,186,134,'#8c4a32');rect(640,310,178,126,'#a65d42');rect(720,268,34,22,'#7c4d34');rect(723,271,28,15,'#9c6548');rect(735,290,5,14,'#5c3723');
+farmPlots.forEach(p=>{rect(p.x+2,p.y+2,p.w,p.h,p.watered?'#4a2c21':'#593528');rect(p.x+5,p.y+5,p.w-6,p.h-6,p.watered?'#5e3a2c':'#6e4434');const cx=p.x+p.w/2,cy=p.y+p.h/2;if(p.state==='sprout'){rect(cx-3,cy-8,6,16,'#3a7d2c');rect(cx-11,cy-2,8,5,'#4c9a38');rect(cx+3,cy-7,8,5,'#4c9a38')}else if(p.state==='growing'){rect(cx-4,cy-12,8,22,'#2f7a27');rect(cx-14,cy-4,11,6,'#53b344');rect(cx+3,cy-8,11,6,'#53b344')}else{rect(cx-3,cy-12,6,14,'#3a7d2c');rect(cx-11,cy-15,22,22,'#ffe066');rect(cx-8,cy-12,16,16,'#ffbe3d')}});
+trees.forEach(t=>{const sx=t.shake>0?Math.sin(tick*1.6)*3:0,tx=t.x+sx,ty=t.y;rect(tx-12,ty+38,24,26,'#8c583a');rect(tx-20,ty+58,12,9,'#73462c');rect(tx+8,ty+58,12,9,'#73462c');circle(tx,ty,54,'#3f7d44');circle(tx-6,ty-6,43,'#529957');circle(tx-14,ty-16,20,'#68b36b');const offs=[[-24,-6],[24,4],[0,26]];t.fruits.forEach((has,i)=>{if(!has)return;const fx=tx+offs[i][0],fy=ty+offs[i][1];rect(fx-8,fy-8,16,16,'#ff8c42');rect(fx-5,fy-5,10,10,'#ffb36b')})});
+for(let i=0;i<3;i++){const bx=855+(i%2)*42,by=225+i*32;circle(bx,by,22,'#3f7d44');circle(bx-4,by-4,15,'#579e5c')}rect(842,425,34,28,'#b8c2c4');rect(846,429,26,20,'#d7e0e2');
+for(let i=0;i<3;i++){const bx=65+i*44,by=66;rect(bx,by,38,38,'#b8863b');rect(bx+3,by+3,32,32,'#d9a64c');rect(bx+5,by+16,28,5,'#8a5e20')}
+rect(waterTrough.x,waterTrough.y,waterTrough.w,waterTrough.h,'#c28c4d');rect(waterTrough.x+6,waterTrough.y+5,waterTrough.w-12,waterTrough.h-12,'#3cb4e6');rect(260,96,62,42,'#7c4a33');rect(265,101,52,32,'#f2e6d0');
+for(let x=55;x<=455;x+=40){rect(x,142,40,7,'#9c5a32');rect(x,152,40,7,'#824724');rect(x+12,134,12,34,'#c97a48')}
+for(let y=168;y<=350;y+=40){rect(58,y+12,14,34,'#c97a48');rect(450,y+12,14,34,'#c97a48')}
+for(let x=245;x<=455;x+=40){rect(x,356,40,7,'#9c5a32');rect(x,366,40,7,'#824724');rect(x+12,348,12,34,'#c97a48')}
+weeds.forEach(w=>{if(!w.alive)return;rect(w.x-12,w.y+2,24,7,'#4d7c3b');rect(w.x-6,w.y-6,12,14,'#3b632c');rect(w.x-15,w.y-3,9,7,'#5c9147');rect(w.x+6,w.y-5,9,7,'#5c9147')});
+monsters.forEach(drawMonster);
+ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(bear.x,bear.y+24,22,8,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(pear.x,pear.y+24,20,7,0,0,Math.PI*2);ctx.fill();
+drawBear(bear);drawPear(pear);
+particles.forEach(p=>{ctx.globalAlpha=Math.min(1,p.life/14);if(p.text){ctx.font='bold 18px sans-serif';ctx.fillStyle=p.color;ctx.fillText(p.text,p.x-16,p.y)}else rect(p.x-4,p.y-4,8,8,p.color);ctx.globalAlpha=1});
+if(gameState==='playing'){drawTag(bear.x,bear.y-56,'小熊','#3b82f6');drawTag(pear.x,pear.y-56,'小万','#22c55e')}}
+function drawTag(x,y,text,bg){ctx.font='bold 12px sans-serif';const w=ctx.measureText(text).width+14;roundRect(x-w/2,y,w,20,6,bg);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(text,x,y+14);ctx.textAlign='left'}
+function drawMonster(m){const bob=Math.sin(m.anim*2.2)*3,x=Math.round(m.x),y=Math.round(m.y-bob);ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(m.x,m.y+16,18,6,0,0,Math.PI*2);ctx.fill();let body='#9b59b6',dark='#4a235a',horn='#f1c40f';if(m.type==='slime'){body='#4cd137';dark='#1e6b12';horn='#e84118'}if(m.type==='acorn'){body='#d38432';dark='#6b3a10';horn='#8c5a2b'}if(m.hitFlash>0){body='#fff';dark='#ff4757'}circle(x,y-6,21,body,dark,3);circle(x-13,y-22,6,horn,dark,2);circle(x+13,y-22,6,horn,dark,2);circle(x-7,y-10,5,'#fff','#222',1.5);circle(x+7,y-10,5,'#fff','#222',1.5);circle(x-7+(m.dir==='left'?-1:1),y-10,2.3,'#111');circle(x+7+(m.dir==='left'?-1:1),y-10,2.3,'#111');rect(x-6,y-1,12,5,'#2d1608');rect(x-4,y-1,3,3,'#fff');rect(x+1,y-1,3,3,'#fff');rect(x-18,y-38,36,6,'#2b1b12');rect(x-17,y-37,34*(m.hp/m.maxHp),4,'#ff4757')}
+function drawBear(b){const atk=b.attackAnim>0?Math.sin(b.attackAnim*.7)*8:0,act=b.actionAnim>0?Math.sin(b.actionAnim*.7)*5:0,bob=b.moving?Math.abs(Math.sin(b.anim*2.2))*3:Math.sin(tick*.06);const x=Math.round(b.x+(b.dir==='right'?atk:b.dir==='left'?-atk:0)),y=Math.round(b.y-bob-act);roundRect(x-12,y+10,10,14,4,'#5b341c');roundRect(x+2,y+10,10,14,4,'#5b341c');roundRect(x-16,y-8,32,23,8,'#4d89e6');rect(x-8,y-8,5,12,'#4d89e6');rect(x+3,y-8,5,12,'#4d89e6');rect(x-5,y-2,10,6,'#2f5aa8');circle(x-18,y-27,9,'#9c5c36','#4a2913');circle(x-18,y-27,5,'#f0b697');circle(x+18,y-27,9,'#9c5c36','#4a2913');circle(x+18,y-27,5,'#f0b697');circle(x,y-21,21,'#b56c42','#4a2913');rect(x-2,y-45,4,7,'#4a2913');circle(x,y-15,9,'#f5d2b3');roundRect(x-3,y-18,6,4,2,'#3d200e');if(b.dir==='left'){circle(x-11,y-24,3.6,'#231208');circle(x-4,y-24,3.6,'#231208')}else if(b.dir==='right'){circle(x+4,y-24,3.6,'#231208');circle(x+11,y-24,3.6,'#231208')}else{circle(x-8,y-25,3.8,'#231208');circle(x+8,y-25,3.8,'#231208');circle(x-9,y-26,1.5,'#fff');circle(x+7,y-26,1.5,'#fff')}ctx.fillStyle=b.blush>0?'#ff5c77':'rgba(255,130,140,.55)';ctx.beginPath();ctx.ellipse(x-13,y-17,4.5,2.8,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(x+13,y-17,4.5,2.8,0,0,Math.PI*2);ctx.fill();if(b.attackAnim>0){ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(x+(b.dir==='left'?-26:26),y-6,12,0,Math.PI*2);ctx.fill()}}
+function drawPear(p){const atkJump=p.attackAnim>0?Math.sin(p.attackAnim*.8)*10:0,actJump=p.actionAnim>0?Math.sin(p.actionAnim*.7)*6:0,jump=(p.moving?Math.abs(Math.sin(p.anim*2.4))*7:Math.sin(tick*.08)*2)+atkJump+actJump,x=Math.round(p.x),y=Math.round(p.y-jump),leg=p.moving?Math.sin(p.anim*3.2)*3:0;roundRect(x-9+leg,y+12,6,12,3,'#6e4b26');roundRect(x+3-leg,y+12,6,12,3,'#6e4b26');ctx.save();ctx.beginPath();ctx.moveTo(x,y-30);ctx.bezierCurveTo(x+12,y-30,x+13,y-12,x+19,y+2);ctx.bezierCurveTo(x+22,y+12,x+12,y+16,x,y+16);ctx.bezierCurveTo(x-12,y+16,x-22,y+12,x-19,y+2);ctx.bezierCurveTo(x-13,y-12,x-12,y-30,x,y-30);ctx.closePath();ctx.fillStyle='#fff06a';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#7a6b1e';ctx.stroke();ctx.beginPath();ctx.ellipse(x-6,y+2,5,8,-.2,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.65)';ctx.fill();ctx.restore();roundRect(x-3,y-38,6,10,2,'#7d4e24');ctx.beginPath();ctx.ellipse(x+8,y-35,8,4,-.4,0,Math.PI*2);ctx.fillStyle='#4f9e3a';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#28591b';ctx.stroke();const blink=tick%180>170;if(blink){rect(x-9,y-8,7,2,'#2e2412');rect(x+2,y-8,7,2,'#2e2412')}else if(p.dir==='left'){rect(x-11,y-11,5,7,'#2e2412');rect(x-4,y-11,5,7,'#2e2412');rect(x-10,y-10,2,2,'#fff')}else if(p.dir==='right'){rect(x+1,y-11,5,7,'#2e2412');rect(x+8,y-11,5,7,'#2e2412');rect(x+8,y-10,2,2,'#fff')}else{rect(x-9,y-11,5,7,'#2e2412');rect(x+4,y-11,5,7,'#2e2412');rect(x-8,y-10,2,2,'#fff');rect(x+5,y-10,2,2,'#fff')}ctx.fillStyle='#ff8fa3';ctx.beginPath();ctx.ellipse(x-12,y-3,4,2.5,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(x+12,y-3,4,2.5,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x,y-5,4,.15*Math.PI,.85*Math.PI);ctx.lineWidth=2;ctx.strokeStyle='#7a4b25';ctx.stroke();if(p.attackAnim>0){ctx.fillStyle='rgba(255,235,90,.8)';ctx.beginPath();ctx.arc(x+(p.dir==='left'?-26:26),y-2,13,0,Math.PI*2);ctx.fill()}if(p.loveTimer>0){ctx.font='20px sans-serif';ctx.fillText('❤️',x-10,y-52-Math.sin(tick*.2)*4)}}
+update();
+</script>
+</body>
+</html>
